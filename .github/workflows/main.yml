@@ -19,6 +19,18 @@ jobs:
           sudo apt-get install -y git zip unzip autoconf automake autopoint gettext libtool pkg-config \
             zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo6 cmake libffi-dev libssl-dev
           pip install buildozer setuptools cython==0.29.34
+      - name: Skip preview versions of Android build tools
+        run: |
+          python - <<'EOF'
+          import importlib.util
+          folder = importlib.util.find_spec("buildozer").submodule_search_locations[0]
+          path = folder + "/targets/android.py"
+          code = open(path).read()
+          old = "version = parse(version_string)\n"
+          new = old + "            if version.is_prerelease:\n                continue\n"
+          assert code.count(old) == 1, "buildozer has changed; patch not applied"
+          open(path, "w").write(code.replace(old, new))
+          EOF
       - name: Put the Java helper in place
         run: |
           mkdir -p java/org/aos
